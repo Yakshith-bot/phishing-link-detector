@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Link Check - Phishing Link Detector{% endblock %}
+
+{% block head %}
+<style>
+  .verdict-hero{
+    text-align:center;
+    padding:36px 20px 30px;
+  }
+  .verdict-icon{
+    width:76px; height:76px;
+    border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    margin:0 auto 20px;
+  }
+  .verdict-icon.safe{ background:rgba(57,255,136,0.12); border:1px solid rgba(57,255,136,0.35); }
+  .verdict-icon.danger{ background:rgba(255,77,94,0.12); border:1px solid rgba(255,77,94,0.35); }
+  .verdict-icon svg{ width:36px; height:36px; }
+
+  .target-url{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:14px;
+    color:var(--text-dim);
+    word-break:break-all;
+    background:#0C1218;
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:12px 16px;
+    margin:18px 0;
+  }
+
+  .countdown-bar{
+    height:3px;
+    background:var(--line);
+    border-radius:3px;
+    overflow:hidden;
+    margin-top:22px;
+  }
+  .countdown-fill{
+    height:100%;
+    background:var(--safe);
+    width:100%;
+    animation: shrink 3s linear forwards;
+  }
+  @keyframes shrink{ from{ width:100%; } to{ width:0%; } }
+
+  .actions{ display:flex; gap:12px; justify-content:center; margin-top:24px; flex-wrap:wrap; }
+
+  @media (prefers-reduced-motion: reduce){
+    .countdown-fill{ animation:none; width:0%; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page narrow" style="max-width:600px;">
+  <div class="console">
+    <div class="console-bar">
+      <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+      <span class="console-title">click-guard@localhost</span>
+    </div>
+    <div class="console-body">
+
+      {% if result.verdict == 'legitimate' %}
+        <div class="verdict-hero">
+          <div class="verdict-icon safe">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#39FF88" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"></path></svg>
+          </div>
+          <span class="badge safe">✓ LOOKS LEGITIMATE</span>
+          <h1 style="font-size:22px; margin-top:14px;">This link looks safe</h1>
+          <p class="subtitle" style="margin:8px auto 0; font-size:14.5px;">No strong phishing indicators were found. Redirecting you automatically…</p>
+          <div class="target-url">{{ target }}</div>
+          <div class="countdown-bar"><div class="countdown-fill" id="fill"></div></div>
+          <div class="actions">
+            <a class="btn" href="{{ target }}">Continue now →</a>
+            <a class="btn ghost" href="/">Cancel</a>
+          </div>
+        </div>
+        <script>
+          setTimeout(function(){ window.location.href = {{ target|tojson }}; }, 3000);
+        </script>
+
+      {% else %}
+        <div class="verdict-hero">
+          <div class="verdict-icon danger">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#FF4D5E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"></path><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"></path></svg>
+          </div>
+          <span class="badge danger">⚠ LIKELY PHISHING — {{ result.phishing_probability }}%</span>
+          <h1 style="font-size:22px; margin-top:14px;">This link was blocked</h1>
+          <p class="subtitle" style="margin:8px auto 0; font-size:14.5px;">This link shows signs of a phishing attempt. Opening it is not recommended.</p>
+          <div class="target-url">{{ target }}</div>
+
+          <ul style="list-style:none; padding:0; margin:20px 0 0; text-align:left; display:flex; flex-direction:column; gap:9px;">
+            {% for reason in result.reasons %}
+            <li style="font-size:13.5px; padding-left:20px; position:relative; line-height:1.5;">
+              <span style="position:absolute; left:0; top:1px; color:var(--danger); font-size:12px;">▸</span>{{ reason }}
+            </li>
+            {% endfor %}
+          </ul>
+
+          <div class="actions">
+            <a class="btn" href="/" style="background:var(--danger); color:#1a0505;">← Go back (recommended)</a>
+          </div>
+          <div style="margin-top:16px;">
+            <a href="{{ target }}" style="font-size:12px; color:var(--text-dim); text-decoration:underline;">I understand the risk — continue anyway</a>
+          </div>
+        </div>
+      {% endif %}
+
+    </div>
+  </div>
+
+  <div style="margin-top:22px; font-size:12.5px; color:var(--text-dim); text-align:center; line-height:1.5;">
+    This check ran automatically before the link opened. <a href="/report/{{ result.scan_id }}" style="color:var(--accent);">Download the full report →</a>
+  </div>
+</div>
+{% endblock %}

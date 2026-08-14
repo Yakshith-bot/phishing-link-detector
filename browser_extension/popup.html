@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+  body{
+    width:260px;
+    margin:0;
+    background:#050B08;
+    color:#E4FBEC;
+    font-family:'Segoe UI', sans-serif;
+    padding:18px;
+  }
+  .title{
+    font-weight:700;
+    font-size:14px;
+    display:flex; align-items:center; gap:8px;
+    margin-bottom:10px;
+  }
+  .dot{ width:8px; height:8px; border-radius:50%; background:#39FF88; box-shadow:0 0 8px #39FF88; }
+  .desc{ font-size:12px; color:#7FA893; line-height:1.5; margin-bottom:14px; }
+  .row{ font-size:12px; padding:6px 0; border-top:1px solid #1D3A2B; display:flex; justify-content:space-between; }
+  a{ color:#39FF88; text-decoration:none; font-size:12px; }
+</style>
+</head>
+<body>
+  <div class="title"><span class="dot"></span> Click Guard active</div>
+  <div class="desc">Links clicked on Gmail and WhatsApp Web are checked against your local Phishing Link Detector before opening.</div>
+  <div class="row"><span>mail.google.com</span><span style="color:#39FF88;">Protected</span></div>
+  <div class="row"><span>web.whatsapp.com</span><span style="color:#39FF88;">Protected</span></div>
+  <div class="row" style="border-top:1px solid #1D3A2B; padding-top:10px; margin-top:4px;">
+    <a href="http://localhost:5000/dashboard" target="_blank">Open Dashboard →</a>
+  </div>
+</body>
+</html>

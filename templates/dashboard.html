@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Phishing Link Detector{% endblock %}
+{% block content %}
+<div class="page">
+  <div class="eyebrow">Institutional Overview</div>
+  <h1>Dashboard</h1>
+  <p class="subtitle">Aggregate view of every scan run through this deployment — the kind of monitoring view an IT/security team would keep an eye on.</p>
+
+  <div class="grid cols-3">
+    <div class="card">
+      <div class="stat-value accent">{{ stats.total }}</div>
+      <div class="stat-label">Total links scanned</div>
+    </div>
+    <div class="card">
+      <div class="stat-value danger">{{ stats.phishing }} <span style="font-size:16px; color:var(--text-dim);">({{ stats.phishing_rate }}%)</span></div>
+      <div class="stat-label">Flagged as phishing</div>
+    </div>
+    <div class="card">
+      <div class="stat-value safe">{{ stats.legitimate }}</div>
+      <div class="stat-label">Flagged as legitimate</div>
+    </div>
+  </div>
+
+  <div class="grid cols-2" style="margin-top:18px;">
+    <div class="card">
+      <div class="card-title">Scans over time (last 14 days)</div>
+      {% if stats.trend %}
+      <canvas id="trendChart" height="180"></canvas>
+      {% else %}
+      <div class="empty">No scans yet — run a few from the Scan or Batch Scan pages to populate this chart.</div>
+      {% endif %}
+    </div>
+    <div class="card">
+      <div class="card-title">Most common phishing indicators</div>
+      {% if stats.top_reasons %}
+      <canvas id="reasonsChart" height="180"></canvas>
+      {% else %}
+      <div class="empty">No phishing detections yet.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <footer class="page-footer">ST JOSEPH ENGINEERING COLLEGE · MANGALURU</footer>
+</div>
+
+<script>
+Chart.defaults.color = '#93A5BA';
+Chart.defaults.font.family = "'IBM Plex Mono', monospace";
+Chart.defaults.font.size = 11;
+
+{% if stats.trend %}
+new Chart(document.getElementById('trendChart'), {
+  type: 'line',
+  data: {
+    labels: {{ stats.trend | map(attribute='day') | list | tojson }},
+    datasets: [
+      {
+        label: 'Phishing',
+        data: {{ stats.trend | map(attribute='phishing') | list | tojson }},
+        borderColor: '#FF4D5E',
+        backgroundColor: 'rgba(255,77,94,0.12)',
+        tension: 0.35,
+        fill: true,
+      },
+      {
+        label: 'Legitimate',
+        data: {{ stats.trend | map(attribute='legitimate') | list | tojson }},
+        borderColor: '#39FF88',
+        backgroundColor: 'rgba(57,255,136,0.10)',
+        tension: 0.35,
+        fill: true,
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { labels: { color: '#E4FBEC' } } },
+    scales: {
+      x: { grid: { color: '#1D3A2B' } },
+      y: { grid: { color: '#1D3A2B' }, beginAtZero: true, ticks: { precision: 0 } }
+    }
+  }
+});
+{% endif %}
+
+{% if stats.top_reasons %}
+new Chart(document.getElementById('reasonsChart'), {
+  type: 'bar',
+  data: {
+    labels: {{ stats.top_reasons | map(attribute='reason') | list | tojson }},
+    datasets: [{
+      data: {{ stats.top_reasons | map(attribute='count') | list | tojson }},
+      backgroundColor: '#39FF88',
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: '#1D3A2B' }, beginAtZero: true, ticks: { precision: 0 } },
+      y: { grid: { display: false }, ticks: { font: { size: 9.5 } } }
+    }
+  }
+});
+{% endif %}
+</script>
+{% endblock %}

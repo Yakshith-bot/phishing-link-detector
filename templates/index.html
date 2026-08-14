@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% block title %}Scan a URL - Phishing Link Detector{% endblock %}
+
+{% block head %}
+<style>
+  .hero-wrap{ position:relative; }
+  .radar{
+    position:absolute;
+    top:-60px; right:-120px;
+    width:420px; height:420px;
+    pointer-events:none;
+    opacity:0.5;
+    z-index:0;
+  }
+  .radar circle{ fill:none; stroke:var(--accent); }
+  .radar .ring1{ stroke-opacity:0.25; }
+  .radar .ring2{ stroke-opacity:0.16; }
+  .radar .ring3{ stroke-opacity:0.09; }
+  .radar .sweep{
+    transform-origin:210px 210px;
+    animation: spin 5s linear infinite;
+  }
+  @keyframes spin{ from{ transform:rotate(0deg); } to{ transform:rotate(360deg); } }
+
+  .hero-inner{ position:relative; z-index:1; }
+
+  .feat-grid{ display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; margin-top:16px; }
+  @media (max-width:760px){ .feat-grid{ grid-template-columns:1fr 1fr; } }
+  @media (max-width:480px){ .feat-grid{ grid-template-columns:1fr; } }
+
+  .steps-grid{ display:grid; grid-template-columns:repeat(3, 1fr); gap:26px; margin-top:16px; }
+  @media (max-width:760px){ .steps-grid{ grid-template-columns:1fr; } }
+
+  .divider{ height:1px; background:var(--line); margin:56px 0; }
+
+  @media (prefers-reduced-motion: reduce){
+    .radar .sweep{ animation:none; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page">
+
+  <div class="hero-wrap">
+    <svg class="radar" viewBox="0 0 420 420">
+      <circle class="ring1" cx="210" cy="210" r="190" stroke-width="1"></circle>
+      <circle class="ring2" cx="210" cy="210" r="130" stroke-width="1"></circle>
+      <circle class="ring3" cx="210" cy="210" r="70" stroke-width="1"></circle>
+      <g class="sweep">
+        <path d="M210 210 L210 20 A190 190 0 0 1 372 116 Z" fill="url(#sweepGrad)"></path>
+      </g>
+      <defs>
+        <linearGradient id="sweepGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#39FF88" stop-opacity="0.35"/>
+          <stop offset="100%" stop-color="#39FF88" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+    </svg>
+
+    <div class="hero-inner">
+      <div class="eyebrow">CLPBL · CYBER SECURITY · 24MC205B</div>
+      <h1>Phishing Link<br>Detector</h1>
+      <p class="subtitle">Paste any URL below and it's checked instantly against known phishing patterns — raw IP hosts, typosquatted brands, link shorteners, and more. No data leaves your machine, no link is ever visited.</p>
+    </div>
+
+    <div class="console hero-inner" style="margin-top:8px;">
+      <div class="console-bar">
+        <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+        <span class="console-title">scanner@localhost</span>
+      </div>
+      <div class="console-body">
+        <form action="/predict" method="post" style="display:flex; gap:10px;">
+          <span style="font-family:'IBM Plex Mono',monospace; color:var(--accent); display:flex; align-items:center; font-size:17px;">&gt;</span>
+          <input type="text" name="url" placeholder="https://example.com/login" value="{{ result.url if result else '' }}" autofocus autocomplete="off" style="font-size:15px; padding:14px 16px;">
+          <button type="submit" style="padding:0 26px; font-size:14.5px;">Scan</button>
+        </form>
+
+        {% if error %}
+        <div style="margin-top:14px; color:var(--danger); font-family:'IBM Plex Mono',monospace; font-size:13px;">✗ {{ error }}</div>
+        {% endif %}
+
+        {% if result %}
+        <div style="margin-top:28px; border-top:1px solid var(--line); padding-top:24px; position:relative;">
+          <div style="position:absolute; top:0; left:0; right:0; height:2px; background:linear-gradient(90deg, transparent, var(--accent), transparent); animation: sweep 1.1s ease-out;"></div>
+          <style>@keyframes sweep{ from{transform:translateX(-100%);opacity:0;} 30%{opacity:1;} to{transform:translateX(100%);opacity:0;} }</style>
+
+          <div style="display:flex; align-items:center; gap:18px; margin-bottom:20px; flex-wrap:wrap;">
+            <div style="position:relative; width:84px; height:84px; flex-shrink:0;">
+              <svg width="84" height="84" viewBox="0 0 84 84" style="transform:rotate(-90deg);">
+                <circle cx="42" cy="42" r="36" fill="none" stroke="var(--line)" stroke-width="8"></circle>
+                <circle cx="42" cy="42" r="36" fill="none" stroke-width="8" stroke-linecap="round"
+                  stroke="{{ '#FF4D5E' if result.verdict == 'phishing' else '#39FF88' }}"
+                  stroke-dasharray="226.2"
+                  stroke-dashoffset="{{ 226.2 - (226.2 * result.phishing_probability / 100) }}"
+                  style="transition:stroke-dashoffset .6s ease;"></circle>
+              </svg>
+              <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:'IBM Plex Mono',monospace; font-size:16px; font-weight:700;">{{ result.phishing_probability }}%</div>
+            </div>
+            <div>
+              {% if result.verdict == 'phishing' %}
+                <span class="badge danger">⚠ LIKELY PHISHING</span>
+                <div style="font-size:20px; font-weight:700; margin-top:8px;">This link shows signs of a phishing attempt.</div>
+              {% else %}
+                <span class="badge safe">✓ LOOKS LEGITIMATE</span>
+                <div style="font-size:20px; font-weight:700; margin-top:8px;">No strong phishing indicators detected.</div>
+              {% endif %}
+              <div style="font-family:'IBM Plex Mono',monospace; font-size:14px; color:var(--text-dim); word-break:break-all; margin-top:5px;">{{ result.url }}</div>
+            </div>
+          </div>
+
+          <ul style="list-style:none; padding:0; margin:0 0 20px 0; display:flex; flex-direction:column; gap:11px;">
+            {% for reason in result.reasons %}
+            <li style="font-size:15px; padding-left:22px; position:relative; line-height:1.55;">
+              <span style="position:absolute; left:0; top:2px; color:var(--accent); font-size:13px;">▸</span>{{ reason }}
+            </li>
+            {% endfor %}
+          </ul>
+
+          {% if result.scan_id %}
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            {% if result.verdict == 'legitimate' %}
+            <a class="btn" href="{{ result.url }}" target="_blank" rel="noopener">Open link →</a>
+            {% endif %}
+            <a class="btn ghost" href="/report/{{ result.scan_id }}">⬇ Download PDF report</a>
+          </div>
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- What it checks for -->
+  <div class="section-heading">What it checks for</div>
+  <div class="section-sub">Six lexical and structural signals extracted from the URL itself — no page content is fetched.</div>
+
+  <div class="feat-grid">
+
+    <div class="feat-card">
+      <div class="feat-icon" style="background:rgba(255,77,94,0.14);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#FF4D5E" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="10" rx="2"></rect><path d="M6 11h.01M10 11h8"></path></svg>
+      </div>
+      <div class="feat-title">Raw IP addresses</div>
+      <div class="feat-desc">Flags links that use a numeric IP host instead of a domain name — a classic evasion trick.</div>
+    </div>
+
+    <div class="feat-card">
+      <div class="feat-icon" style="background:rgba(255,209,102,0.14);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#FFD166" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5M2 12l10 5 10-5"></path></svg>
+      </div>
+      <div class="feat-title">Typosquatting</div>
+      <div class="feat-desc">Levenshtein-distance matching catches near-miss spellings like <code>paypa1.com</code> or <code>arnazon.com</code>.</div>
+    </div>
+
+    <div class="feat-card">
+      <div class="feat-icon" style="background:rgba(57,255,136,0.14);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#39FF88" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+      </div>
+      <div class="feat-title">Brand impersonation</div>
+      <div class="feat-desc">Detects a well-known brand name sitting in a subdomain or path of a domain that isn't actually theirs.</div>
+    </div>
+
+    <div class="feat-card">
+      <div class="feat-icon" style="background:rgba(57,255,136,0.10);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#39FF88" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 007.07 0l1.41-1.41a5 5 0 10-7.07-7.07L10 6"></path><path d="M14 11a5 5 0 00-7.07 0L5.5 12.4a5 5 0 107.07 7.07L14 18"></path></svg>
+      </div>
+      <div class="feat-title">Link shorteners</div>
+      <div class="feat-desc">Recognizes bit.ly, tinyurl and similar services that can be used to hide a suspicious destination.</div>
+    </div>
+
+    <div class="feat-card">
+      <div class="feat-icon" style="background:rgba(255,77,94,0.14);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#FF4D5E" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"></rect><path d="M8 10V7a4 4 0 118 0v3"></path></svg>
+      </div>
+      <div class="feat-title">Missing HTTPS</div>
+      <div class="feat-desc">Checks whether the connection is encrypted — a baseline signal in most modern phishing research.</div>
+    </div>
+
+    <div class="feat-card">
+      <div class="feat-icon" style="background:rgba(255,209,102,0.14);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#FFD166" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
+      </div>
+      <div class="feat-title">Suspicious wording</div>
+      <div class="feat-desc">Looks for urgency-driven language often paired with malicious links: "verify", "suspend", "confirm".</div>
+    </div>
+
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- How it works -->
+  <div class="section-heading">How it works</div>
+  <div class="section-sub">Every scan runs through the same three-stage pipeline, in under a second.</div>
+
+  <div class="steps-grid">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div>
+        <div class="step-title">Extract features</div>
+        <div class="step-desc">The URL is parsed into ~24 numeric and textual signals — no network request is made, nothing is fetched.</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div>
+        <div class="step-title">Run the model</div>
+        <div class="step-desc">A Random Forest classifier, trained on labeled phishing/legitimate URL patterns, scores the link.</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div>
+        <div class="step-title">Explain the verdict</div>
+        <div class="step-desc">The specific red flags behind the score are surfaced in plain English, and logged for the dashboard.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div style="font-size:14px; color:var(--text-dim); line-height:1.6;">
+    This tool analyzes the structure of a URL using a machine learning model. It is a CLPBL prototype for educational purposes and should be used alongside — not instead of — safe browsing practices and up-to-date security software.
+  </div>
+
+  <footer class="page-footer">ST JOSEPH ENGINEERING COLLEGE · MANGALURU</footer>
+</div>
+{% endblock %}
